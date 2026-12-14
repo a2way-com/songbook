@@ -71,6 +71,24 @@ final class YtmArt
     {
         $rows = [];
         $walk = function (array $current) use (&$walk, &$rows): void {
+            if (isset($current['musicCardShelfRenderer'])) {
+                $card = $current['musicCardShelfRenderer'];
+                $text = [];
+                foreach (['title', 'subtitle'] as $field) {
+                    $part = '';
+                    foreach ($card[$field]['runs'] ?? [] as $run) {
+                        $part .= $run['text'] ?? '';
+                    }
+                    if (trim($part) !== '') {
+                        $text[] = trim($part);
+                    }
+                }
+
+                $thumbnails = $this->thumbnails($card);
+                if ($text !== [] && $thumbnails !== []) {
+                    $rows[] = ['text' => implode(' ', $text), 'thumbnails' => $thumbnails];
+                }
+            }
             if (isset($current['musicResponsiveListItemRenderer'])) {
                 $row = $current['musicResponsiveListItemRenderer'];
 
@@ -81,14 +99,7 @@ final class YtmArt
                     }
                 }
 
-                $thumbnails = [];
-                foreach ($row['thumbnail']['musicThumbnailRenderer']['thumbnail']['thumbnails'] ?? [] as $thumb) {
-                    // i.ytimg.com URLs are video thumbnails, exactly what we want to replace.
-                    if (isset($thumb['url']) && ! str_contains($thumb['url'], 'i.ytimg.com')) {
-                        $thumbnails[] = $thumb['url'];
-                    }
-                }
-
+                $thumbnails = $this->thumbnails($row);
                 if ($text !== [] && $thumbnails !== []) {
                     $rows[] = ['text' => implode(' ', $text), 'thumbnails' => $thumbnails];
                 }
@@ -102,6 +113,24 @@ final class YtmArt
         $walk($node);
 
         return $rows;
+    }
+
+    /**
+     * Image URLs of a row, ignoring video thumbnails.
+     *
+     * @return list<string>
+     */
+    private function thumbnails(array $row): array
+    {
+        $thumbnails = [];
+        foreach ($row['thumbnail']['musicThumbnailRenderer']['thumbnail']['thumbnails'] ?? [] as $thumb) {
+            // i.ytimg.com URLs are video thumbnails, exactly what we want to replace.
+            if (isset($thumb['url']) && ! str_contains($thumb['url'], 'i.ytimg.com')) {
+                $thumbnails[] = $thumb['url'];
+            }
+        }
+
+        return $thumbnails;
     }
 
     /**
@@ -119,12 +148,22 @@ final class YtmArt
         if ($song->album !== '' && str_contains($text, self::normalize($song->album))) {
             $score += 40;
         }
+        $artistExpected = false;
+        $artistMatched = false;
         foreach (array_slice($song->artists, 0, 3) as $artist) {
             $artist = self::normalize($artist);
-            if ($artist !== '' && str_contains($text, $artist)) {
+            if ($artist === '') {
+                continue;
+            }
+            $artistExpected = true;
+            if (str_contains($text, $artist)) {
                 $score += 20;
+                $artistMatched = true;
                 break;
             }
+        }
+        if ($artistExpected && ! $artistMatched) {
+            return 0;
         }
 
         return $score;
