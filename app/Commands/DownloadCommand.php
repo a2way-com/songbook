@@ -29,7 +29,6 @@ class DownloadCommand extends Command
         {--dry-run : Only print the planned file names}
         {--skip-download : Only tag and rename files that are already present}
         {--retry-failed : Only retry video IDs listed in failed.tsv}
-        {--retag : Re-tag finished files from processed.tsv (genre, lyrics, cover)}
         {--cookies= : cookies.txt passed to yt-dlp (default: .songbook/cookies.txt if present)}
         {--ffmpeg-location= : ffmpeg binary or directory}
         {--atomicparsley-location= : AtomicParsley binary or directory}
@@ -66,10 +65,6 @@ class DownloadCommand extends Command
 
             return self::FAILURE;
         }
-        $songsById = [];
-        foreach ($songs as $song) {
-            $songsById[$song->videoId] = $song;
-        }
 
         $out = rtrim($this->option('out'), '/');
         $out = $out === '' ? '.' : $out;
@@ -95,9 +90,7 @@ class DownloadCommand extends Command
 
         $limit = (int) $this->option('limit');
         $songs = array_slice($songs, max(0, (int) $this->option('offset')), $limit > 0 ? $limit : null);
-        if (! $this->option('retag')) {
-            $this->info(count($songs).' row(s) to process');
-        }
+        $this->info(count($songs).' row(s) to process');
 
         $processed = [];
         if (is_file($processedPath)) {
@@ -127,10 +120,6 @@ class DownloadCommand extends Command
         $lyricsSource = new Lyrics;
         $genreSource = new Genre($state.'/genres.json');
         $metadataSource = new Metadata($state.'/metadata.json');
-
-        if ($this->option('retag')) {
-            return $this->retag($songsById, $processed, $out, $tmp, $tagger, $art, $ytdlp, $lyricsSource, $genreSource);
-        }
 
         foreach ($songs as $i => $song) {
             if (isset($processed[$song->videoId])) {
@@ -206,86 +195,6 @@ class DownloadCommand extends Command
             file_put_contents($processedPath, "{$song->videoId}\t{$final}\n", FILE_APPEND);
             $this->line("{$prefix} -> {$final}");
         }
-
-        return self::SUCCESS;
-    }
-
-    /**
-     * Re-tag finished files listed in processed.tsv, filling in genre, lyrics
-     * and cover art.
-     *
-     * @param  array<string, Song>  $songsById
-     * @param  array<string, string>  $processed  video ID => final file name
-     */
-    private function retag(
-        array $songsById,
-        array $processed,
-        string $out,
-        string $tmp,
-        Tagger $tagger,
-        YtmArt $art,
-        YtDlp $ytdlp,
-        Lyrics $lyricsSource,
-        Genre $genreSource,
-    ): int {
-        $limit = (int) $this->option('limit');
-        $count = 0;
-
-        foreach ($processed as $videoId => $final) {
-            if ($limit > 0 && $count >= $limit) {
-                break;
-            }
-            $song = $songsById[$videoId] ?? null;
-            if ($song === null) {
-                continue;
-            }
-            $path = $out.'/'.$final;
-            if (! is_file($path)) {
-                $this->error("{$videoId} -> missing {$final}");
-
-                continue;
-            }
-            if ($this->option('dry-run')) {
-                $this->line("{$videoId} -> {$final}");
-                $count++;
-
-                continue;
-            }
-
-            $image = $this->existingImage($tmp, $videoId);
-            if ($image === null) {
-                $url = $art->find($song);
-                if ($url !== null && $art->download($url, $tmp.'/'.$videoId.'.jpg')) {
-                    $image = $tmp.'/'.$videoId.'.jpg';
-                }
-            }
-            if ($image === null) {
-                $ytdlp->thumbnail($song, $tmp);
-                $image = $this->existingImage($tmp, $videoId);
-            }
-            if ($image === null) {
-                // Without a new cover the rewrite would strip the existing one.
-                $this->error("{$videoId} -> no cover art, skipping {$final}");
-
-                continue;
-            }
-
-            $tagged = $tmp.'/'.$videoId.'.tagged.'.pathinfo($path, PATHINFO_EXTENSION);
-            try {
-                $tagger->tag($path, $image, $song, $tagged, $lyricsSource->find($song), $genreSource->find($song));
-            } catch (\RuntimeException $e) {
-                $this->error('    '.$e->getMessage());
-
-                continue;
-            }
-            unlink($path);
-            rename($tagged, $path);
-            unlink($image);
-            $this->line("{$videoId} -> {$final}");
-            $count++;
-        }
-
-        $this->info("retagged {$count} file(s)");
 
         return self::SUCCESS;
     }

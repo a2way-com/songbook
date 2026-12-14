@@ -37,6 +37,7 @@ Then, from any music folder:
 ```bash
 songbook download --limit 3
 songbook download --dry-run
+songbook retag          # re-tag existing files, no downloads
 songbook test           # any artisan command still works
 ```
 
@@ -59,6 +60,7 @@ The command is always invoked by name: `songbook download`.
 | `--dry-run` | – | only print the planned names |
 | `--skip-download` | – | only tag/rename files already present |
 | `--retry-failed` | – | only retry video IDs listed in `.songbook/failed.tsv` |
+| `--retag` | – | removed; use `songbook retag` |
 | `--cookies=` | `.songbook/cookies.txt` if present | cookies.txt passed to yt-dlp |
 | `--ffmpeg-location=` | – | ffmpeg binary or directory |
 | `--atomicparsley-location=` | `AtomicParsley` | AtomicParsley binary or directory |
@@ -106,6 +108,18 @@ Title (Album) [VideoID] 2      # last-resort counter
 File names are sanitized for `/`, `:`, `?`, `"`, `*` and the other troublesome
 characters, and capped at 180 UTF-8 bytes.
 
+## Re-tagging existing files
+
+```bash
+bin/songbook retag [options]
+```
+
+`retag` scans the output directory for audio files, matches each one to a CSV
+row (through `processed.tsv`, the file name, or a video-ID file name) and
+rewrites its tags in place — no downloads. Options: `--csv=`, `--out=`,
+`--limit=`, `--dry-run`, `--cookies=`, `--ffmpeg-location=`,
+`--atomicparsley-location=`.
+
 ## Output and state
 
 Finished songs land in the working directory (or `--out`). Everything the tool
@@ -134,13 +148,14 @@ bin/songbook download --cookies=cookies.txt
 ## Development
 
 - `application` – CLI entry point
-- `app/Commands/DownloadCommand.php` – the pipeline command
+- `app/Commands/DownloadCommand.php` – the download pipeline
+- `app/Commands/RetagCommand.php` – re-tag existing files in place
 - `app/Support/` – `Song` (CSV rows), `Filename` (sanitize + duplicate naming),
   `YtDlp` (downloads), `YtmArt` (album art), `Lyrics` (lrclib), `Genre`
   (iTunes genre), `Metadata` (iTunes/Deezer/MusicBrainz aggregator), `Deezer`,
-  `MusicBrainz`, `TrackMetadata` (the extra tags), `FailedList` (retry
-  bookkeeping), `Text` (matching and sort names), `Tagger` (ffmpeg +
-  AtomicParsley metadata, cover and lyrics)
+  `MusicBrainz`, `TrackMetadata` (the extra tags), `TrackMatcher` (existing
+  files → CSV rows), `FailedList` (retry bookkeeping), `Text` (matching and
+  sort names), `Tagger` (ffmpeg + AtomicParsley metadata, cover and lyrics)
 - `tests/Unit/` – Pest tests for the naming, CSV, lyrics and retry logic
 - `Containerfile` – builds the app into the image; `bin/songbook` mounts the
   directory you run it from
