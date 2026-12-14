@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Songbook: run the containerized app against the current directory.
+#
+# Symlink it somewhere on your PATH, e.g.:
+#   ln -sf "$PWD/bin/songbook" ~/.local/bin/songbook
+set -euo pipefail
+
+IMAGE=songbook-pipeline
+# The checkout this script belongs to, even when invoked through a symlink.
+SOURCE_DIR=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+
+# Always build: the layer cache makes it cheap, and it avoids silently
+# reusing a stale image after Containerfile or the app changes.
+podman build -q -t "$IMAGE" -f "$SOURCE_DIR/Containerfile" "$SOURCE_DIR" >/dev/null
+
+tty=()
+if [ -t 0 ] && [ -t 1 ]; then
+    tty=(-t)
+fi
+
+exec podman run --rm -i "${tty[@]}" \
+    --userns=keep-id \
+    -v "$PWD:/work:z" \
+    -w /work \
+    "$IMAGE" "$@"
