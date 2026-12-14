@@ -14,4 +14,17 @@ final class Text
 
         return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
     }
+
+    /**
+     * Library sort form: leading English articles move to the end.
+     */
+    public static function sortName(string $name): string
+    {
+        $name = trim($name);
+        if (preg_match('/^(the|a|an)\s+(.+)$/iu', $name, $matches) === 1) {
+            return $matches[2].', '.$matches[1];
+        }
+
+        return $name;
+    }
 }

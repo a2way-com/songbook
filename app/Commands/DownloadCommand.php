@@ -6,6 +6,7 @@ use App\Support\FailedList;
 use App\Support\Filename;
 use App\Support\Genre;
 use App\Support\Lyrics;
+use App\Support\Metadata;
 use App\Support\Song;
 use App\Support\Tagger;
 use App\Support\YtDlp;
@@ -31,6 +32,7 @@ class DownloadCommand extends Command
         {--retag : Re-tag finished files from processed.tsv (genre, lyrics, cover)}
         {--cookies= : cookies.txt passed to yt-dlp (default: .songbook/cookies.txt if present)}
         {--ffmpeg-location= : ffmpeg binary or directory}
+        {--atomicparsley-location= : AtomicParsley binary or directory}
         {--sleep=1 : Seconds between downloads}';
 
     protected $description = 'Download, tag and rename the songs listed in music.csv';
@@ -120,10 +122,11 @@ class DownloadCommand extends Command
         }
 
         $ytdlp = new YtDlp($cookies !== '' ? $cookies : null, $this->option('ffmpeg-location'), (float) $this->option('sleep'));
-        $tagger = new Tagger($this->option('ffmpeg-location'));
+        $tagger = new Tagger($this->option('ffmpeg-location'), $this->option('atomicparsley-location'));
         $art = new YtmArt;
         $lyricsSource = new Lyrics;
         $genreSource = new Genre($state.'/genres.json');
+        $metadataSource = new Metadata($state.'/metadata.json');
 
         if ($this->option('retag')) {
             return $this->retag($songsById, $processed, $out, $tmp, $tagger, $art, $ytdlp, $lyricsSource, $genreSource);
@@ -185,7 +188,7 @@ class DownloadCommand extends Command
 
             $tagged = $tmp.'/'.$song->videoId.'.tagged.'.pathinfo($src, PATHINFO_EXTENSION);
             try {
-                $tagger->tag($src, $image, $song, $tagged, $lyricsSource->find($song), $genreSource->find($song));
+                $tagger->tag($src, $image, $song, $tagged, $lyricsSource->find($song), $genreSource->find($song), $metadataSource->find($song));
             } catch (\RuntimeException $e) {
                 $failed->record($song->videoId, $e->getMessage());
                 $this->error('    '.$e->getMessage());

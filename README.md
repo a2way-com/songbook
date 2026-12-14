@@ -61,6 +61,7 @@ The command is always invoked by name: `songbook download`.
 | `--retry-failed` | – | only retry video IDs listed in `.songbook/failed.tsv` |
 | `--cookies=` | `.songbook/cookies.txt` if present | cookies.txt passed to yt-dlp |
 | `--ffmpeg-location=` | – | ffmpeg binary or directory |
+| `--atomicparsley-location=` | `AtomicParsley` | AtomicParsley binary or directory |
 | `--sleep=` | `1` | seconds between downloads |
 
 For every row (empty rows dropped, IDs and titles trimmed):
@@ -68,14 +69,30 @@ For every row (empty rows dropped, IDs and titles trimmed):
 1. downloads the audio from `https://www.youtube.com/watch?v=<Video ID>`
    as M4A. YouTube's AAC stream is kept as-is when available, so there is no
    re-encoding; the download is resumable through yt-dlp's archive.
-2. tags it with the CSV data: title, album, all artists, album artist, genre
-   (a `Genre` column wins, otherwise an iTunes lookup cached in
-   `.songbook/genres.json`), and the YouTube URL as comment.
+2. tags it with the CSV data (title, album, all artists, album artist, the
+   YouTube URL as comment) and fills the rest upstream:
+   - iTunes: genre (unless the CSV has a `Genre` column), full release date,
+     track and disc numbers, copyright, cover art, advisory
+   - Deezer: ISRC, label, BPM, ReplayGain (`gain`), contributors (composer,
+     lyricist, producer), release type, compilation
+   - MusicBrainz: original release date, writers/lyricists, producer, release
+     type, compilation, language, disc subtitle, sort names, ISWC, barcode,
+     catalog number, release country/status/media format, and MusicBrainz IDs
+     (recording, release, release group, artist, work)
+   - lrclib: lyrics
+   Everything is cached in `.songbook/genres.json` and
+   `.songbook/metadata.json`.
 3. embeds cover art: the square album artwork from a YouTube Music search
    when a confident match is found, otherwise the video thumbnail.
 4. embeds lyrics from [lrclib.net](https://lrclib.net) when a match is found
    (synced LRC preferred over plain text).
-5. renames it to the song title.
+5. writes the extended MP4 tags with AtomicParsley (BPM, advisory,
+   compilation, sort order, and reverse-DNS atoms for ISRC, label, original
+   date, lyricist, producer, language, release type, disc subtitle, ISWC,
+   barcode, catalog number, release country/status, media format, ReplayGain
+   and MusicBrainz IDs). Non-MP4 files skip the AtomicParsley pass and keep the
+   tags ffmpeg can write directly.
+6. renames it to the song title.
 
 Duplicate titles are disambiguated in this order:
 
@@ -99,6 +116,8 @@ needs for itself lives in `./.songbook`:
 | `.songbook/archive.txt` | yt-dlp download archive (finished downloads) |
 | `.songbook/processed.tsv` | video ID → final file name, tagged and renamed |
 | `.songbook/failed.tsv` | video ID and error for rows to retry |
+| `.songbook/genres.json` | iTunes genre cache |
+| `.songbook/metadata.json` | iTunes, Deezer and MusicBrainz metadata cache |
 | `.songbook/tmp/` | temporary thumbnails and tag files |
 
 Interrupt and rerun freely: downloads resume from `archive.txt`, rows already
@@ -118,8 +137,10 @@ bin/songbook download --cookies=cookies.txt
 - `app/Commands/DownloadCommand.php` – the pipeline command
 - `app/Support/` – `Song` (CSV rows), `Filename` (sanitize + duplicate naming),
   `YtDlp` (downloads), `YtmArt` (album art), `Lyrics` (lrclib), `Genre`
-  (iTunes), `FailedList` (retry bookkeeping), `Text` (matching), `Tagger`
-  (ffmpeg metadata, cover and lyrics)
+  (iTunes genre), `Metadata` (iTunes/Deezer/MusicBrainz aggregator), `Deezer`,
+  `MusicBrainz`, `TrackMetadata` (the extra tags), `FailedList` (retry
+  bookkeeping), `Text` (matching and sort names), `Tagger` (ffmpeg +
+  AtomicParsley metadata, cover and lyrics)
 - `tests/Unit/` – Pest tests for the naming, CSV, lyrics and retry logic
 - `Containerfile` – builds the app into the image; `bin/songbook` mounts the
   directory you run it from

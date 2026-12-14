@@ -1,9 +1,10 @@
 FROM docker.io/library/php:8.6-cli
 
 # ffmpeg: audio extraction, tagging and cover art
+# atomicparsley: extended MP4 tags (ISRC, BPM, sort order, credits)
 # unzip/curl: Composer, yt-dlp and deno
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg unzip curl ca-certificates \
+    && apt-get install -y --no-install-recommends ffmpeg atomicparsley unzip curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Composer
