@@ -23,6 +23,18 @@ Songbook project itself works the same way.
 
 `bin/songbook test` runs the Pest test suite.
 
+## Install with relget
+
+Releases publish a source archive ready for [relget](https://github.com/a2way-com/relget):
+
+```bash
+relget install github.com/a2way-com/songbook
+```
+
+relget extracts the wrapper and its build context into its store and links
+`songbook` into `~/.local/bin`. The `gh` CLI must be authenticated; Podman is
+still required, and the image is built on first run.
+
 ## Install in PATH
 
 `bin/songbook` is a small wrapper that runs the containerized app against the

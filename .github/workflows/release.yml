@@ -1,0 +1,33 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: build archive
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          git archive --format=tar "$GITHUB_REF_NAME" | tar -x -C "$work"
+          # Only bin/songbook should be exposed as an executable by relget.
+          chmod 0644 "$work/application"
+          mkdir -p dist
+          tar -C "$work" -czf "dist/songbook-${GITHUB_REF_NAME}.tar.gz" .
+          rm -rf "$work"
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
