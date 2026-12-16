@@ -41,8 +41,6 @@ songbook retag          # re-tag existing files, no downloads
 songbook test           # any artisan command still works
 ```
 
-
-
 ## The download command
 
 ```bash
@@ -159,3 +157,7 @@ bin/songbook download --cookies=cookies.txt
 - `tests/Unit/` – Pest tests for the naming, CSV, lyrics and retry logic
 - `Containerfile` – builds the app into the image; `bin/songbook` mounts the
   directory you run it from
+
+## License
+
+MIT. See [LICENSE](LICENSE).
