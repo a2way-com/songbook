@@ -9,8 +9,12 @@
 
 ## Code
 
-- Laravel Zero (PHP 8.3+). Commands go in `app/Commands`, reusable logic in
-  `app/Support` as small `final` classes with focused responsibilities.
+- Laravel Zero (PHP 8.3+). Commands go in `app/Commands`. The reusable download,
+  metadata and tagging logic lives in the separate
+  [`songbook/engine`](https://github.com/a2way-com/songbook-engine) package
+  (Composer VCS dependency, namespace `Songbook\Engine`) as small `final`
+  classes with focused responsibilities. Keep engine changes in its repository
+  and free of Laravel dependencies.
 - External binaries (yt-dlp, ffmpeg) are invoked through Symfony Process, and
   any tool path must be overridable by an option instead of assumed.
 - Keep internal state under `./.songbook` in the working directory; never

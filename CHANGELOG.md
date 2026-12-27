@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Changed
+
+- Extracted the reusable download, metadata and tagging pipeline into the
+  separate [`songbook/engine`](https://github.com/a2way-com/songbook-engine)
+  repository and Composer package; the `download` and `retag` commands now use
+  it, so other apps can run the same pipeline without the CSV/console layer.
+  `TrackProcessor` handles one song end to end,
+  `Song::fromMetadata()` builds a song from non-CSV metadata, and the yt-dlp
+  download archive is optional for callers that manage duplicates themselves.
+  Engine unit tests moved to the engine repository.
+
 ## v0.1.0 - 2026-12-16
 
 ### Added

@@ -158,15 +158,19 @@ bin/songbook download --cookies=cookies.txt
 ## Development
 
 - `application` – CLI entry point
-- `app/Commands/DownloadCommand.php` – the download pipeline
+- `app/Commands/DownloadCommand.php` – the download command (CSV parsing, retries, `.songbook` state)
 - `app/Commands/RetagCommand.php` – re-tag existing files in place
-- `app/Support/` – `Song` (CSV rows), `Filename` (sanitize + duplicate naming),
-  `YtDlp` (downloads), `YtmArt` (album art), `Lyrics` (lrclib), `Genre`
-  (iTunes genre), `Metadata` (iTunes/Deezer/MusicBrainz aggregator), `Deezer`,
-  `MusicBrainz`, `TrackMetadata` (the extra tags), `TrackMatcher` (existing
-  files → CSV rows), `FailedList` (retry bookkeeping), `Text` (matching and
-  sort names), `Tagger` (ffmpeg + AtomicParsley metadata, cover and lyrics)
-- `tests/Unit/` – Pest tests for the naming, CSV, lyrics and retry logic
+- `songbook/engine` – the reusable pipeline, installed from
+  [a2way-com/songbook-engine](https://github.com/a2way-com/songbook-engine) as
+  a Composer VCS dependency. It provides
+  `TrackProcessor` (one song end to end), `Song` (seed metadata), `Filename`
+  (sanitize + duplicate naming), `YtDlp` (downloads), `YtmArt` (album art),
+  `Lyrics` (lrclib), `Genre` (iTunes genre), `Metadata` (iTunes/Deezer/MusicBrainz
+  aggregator), `Deezer`, `MusicBrainz`, `TrackMetadata` (the extra tags),
+  `TrackMatcher` (existing files → CSV rows), `FailedList` (retry bookkeeping),
+  `Text` (matching and sort names) and `Tagger` (ffmpeg + AtomicParsley
+  metadata, cover and lyrics). Its tests live in that repository.
+- `tests/Feature/` and `tests/Unit/` – Pest tests for the commands and plumbing
 - `Containerfile` – builds the app into the image; `bin/songbook` mounts the
   directory you run it from
 
