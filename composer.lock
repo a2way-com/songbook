@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3ef379545f6ae744500495f36e8d8fef",
+    "content-hash": "10ff1c919a53e58e0597075093662267",
     "packages": [
         {
             "name": "brick/math",
@@ -3491,6 +3491,49 @@
             "published-time": "2026-11-14T23:35:39+00:00"
         },
         {
+            "name": "songbook/engine",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/a2way-com/songbook-engine.git",
+                "reference": "da4b7aec49fc44c85b3dd5a1cfeaa0caa386a8aae2c06cef36bed71fba26eac0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/a2way-com/songbook-engine/zipball/da4b7aec49fc44c85b3dd5a1cfeaa0caa386a8aae2c06cef36bed71fba26eac0",
+                "reference": "da4b7aec49fc44c85b3dd5a1cfeaa0caa386a8aae2c06cef36bed71fba26eac0",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.3",
+                "symfony/process": "^7.3 || ^8.0"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.30.4",
+                "pestphp/pest": "^4.7.8 || ^5.0.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Songbook\\Engine\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Download, enrich, tag and name audio files the Songbook way.",
+            "support": {
+                "source": "https://github.com/a2way-com/songbook-engine/tree/v0.1.0",
+                "issues": "https://github.com/a2way-com/songbook-engine/issues"
+            },
+            "time": "2026-12-27T20:05:10+00:00"
+        },
+        {
             "name": "symfony/clock",
             "version": "v8.2.0",
             "source": {
@@ -4887,16 +4930,16 @@
         },
         {
             "name": "symfony/process",
-            "version": "v8.2.1",
+            "version": "v8.2.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/process.git",
-                "reference": "34dfb1675eb910775c77fed852e9d7195e95ea50"
+                "reference": "c21d3df8c98c303cfe0dc215979fd79a5ebda99d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/process/zipball/34dfb1675eb910775c77fed852e9d7195e95ea50",
-                "reference": "34dfb1675eb910775c77fed852e9d7195e95ea50",
+                "url": "https://api.github.com/repos/symfony/process/zipball/c21d3df8c98c303cfe0dc215979fd79a5ebda99d",
+                "reference": "c21d3df8c98c303cfe0dc215979fd79a5ebda99d",
                 "shasum": ""
             },
             "require": {
@@ -4935,7 +4978,7 @@
             "description": "Executes commands in sub-processes",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/process/tree/v8.2.1"
+                "source": "https://github.com/symfony/process/tree/v8.2.2"
             },
             "funding": [
                 {
@@ -4955,8 +4998,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-08T09:44:47+00:00",
-            "published-time": "2026-12-10T12:19:20+00:00"
+            "time": "2026-12-15T16:58:10+00:00",
+            "published-time": "2026-12-16T08:39:58+00:00"
         },
         {
             "name": "symfony/service-contracts",

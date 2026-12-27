@@ -2,15 +2,15 @@
 
 namespace App\Commands;
 
-use App\Support\Genre;
-use App\Support\Lyrics;
-use App\Support\Metadata;
-use App\Support\Song;
-use App\Support\Tagger;
-use App\Support\TrackMatcher;
-use App\Support\YtDlp;
-use App\Support\YtmArt;
 use Illuminate\Console\Command;
+use Songbook\Engine\Genre;
+use Songbook\Engine\Lyrics;
+use Songbook\Engine\Metadata;
+use Songbook\Engine\Song;
+use Songbook\Engine\Tagger;
+use Songbook\Engine\TrackMatcher;
+use Songbook\Engine\YtDlp;
+use Songbook\Engine\YtmArt;
 
 class RetagCommand extends Command
 {

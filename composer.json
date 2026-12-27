@@ -3,10 +3,17 @@
     "description": "Download, tag and rename the songs listed in music.csv.",
     "type": "project",
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/a2way-com/songbook-engine"
+        }
+    ],
     "require": {
         "php": "^8.3",
         "laravel-zero/foundation": "^13.23",
-        "laravel-zero/framework": "^13.0"
+        "laravel-zero/framework": "^13.0",
+        "songbook/engine": "^0.1.0"
     },
     "require-dev": {
         "laravel/pint": "^1.30.4",

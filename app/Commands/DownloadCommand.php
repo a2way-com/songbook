@@ -2,17 +2,11 @@
 
 namespace App\Commands;
 
-use App\Support\FailedList;
-use App\Support\Filename;
-use App\Support\Genre;
-use App\Support\Lyrics;
-use App\Support\Metadata;
-use App\Support\Song;
-use App\Support\Tagger;
-use App\Support\YtDlp;
-use App\Support\YtmArt;
 use Illuminate\Console\Command;
-use Symfony\Component\Process\Process;
+use Songbook\Engine\FailedList;
+use Songbook\Engine\Filename;
+use Songbook\Engine\Song;
+use Songbook\Engine\TrackProcessor;
 
 class DownloadCommand extends Command
 {
@@ -114,12 +108,18 @@ class DownloadCommand extends Command
             $cookies = $state.'/cookies.txt';
         }
 
-        $ytdlp = new YtDlp($cookies !== '' ? $cookies : null, $this->option('ffmpeg-location'), (float) $this->option('sleep'));
-        $tagger = new Tagger($this->option('ffmpeg-location'), $this->option('atomicparsley-location'));
-        $art = new YtmArt;
-        $lyricsSource = new Lyrics;
-        $genreSource = new Genre($state.'/genres.json');
-        $metadataSource = new Metadata($state.'/metadata.json');
+        $ffmpeg = (string) $this->option('ffmpeg-location');
+        $atomicParsley = (string) $this->option('atomicparsley-location');
+        $processor = new TrackProcessor(
+            stateDir: $state,
+            outputDir: $out,
+            archivePath: $archive,
+            cookies: $cookies !== '' ? $cookies : null,
+            ffmpegLocation: $ffmpeg !== '' ? $ffmpeg : null,
+            atomicParsleyLocation: $atomicParsley !== '' ? $atomicParsley : null,
+            sleep: (float) $this->option('sleep'),
+            skipDownload: (bool) $this->option('skip-download'),
+        );
 
         foreach ($songs as $i => $song) {
             if (isset($processed[$song->videoId])) {
@@ -127,73 +127,44 @@ class DownloadCommand extends Command
             }
             $prefix = sprintf('[%d/%d] %s %s', $i + 1, count($songs), $song->videoId, "'".$song->title."'");
 
-            $src = $this->existingAudio($out, $song->videoId);
-            if ($src === null && ! $this->option('skip-download')) {
-                if ($this->option('dry-run')) {
+            if ($this->option('dry-run')) {
+                $src = $this->existingAudio($out, $song->videoId);
+                if ($src === null && ! $this->option('skip-download')) {
                     $stem = Filename::pick($song->title, $song->album, $song->videoId, $used);
                     $used[mb_strtolower($stem)] = true;
                     $this->line("{$prefix} -> {$stem}.m4a (download)");
 
                     continue;
                 }
-
-                $this->line("{$prefix} -> downloading");
-                $process = $ytdlp->download($song, $out, $archive);
-                if (! $process->isSuccessful()) {
-                    $error = $this->lastError($process);
-                    $failed->record($song->videoId, $error);
-                    $this->error("    failed: {$error}");
+                if ($src === null) {
+                    $this->error("{$prefix} -> no audio file, skipping");
 
                     continue;
                 }
-                $src = $this->existingAudio($out, $song->videoId);
-            }
-            if ($src === null) {
-                $this->error("{$prefix} -> no audio file, skipping");
-
-                continue;
-            }
-
-            $stem = Filename::pick($song->title, $song->album, $song->videoId, $used);
-            if ($this->option('dry-run')) {
+                $stem = Filename::pick($song->title, $song->album, $song->videoId, $used);
                 $used[mb_strtolower($stem)] = true;
                 $this->line("{$prefix} -> {$stem}.".pathinfo($src, PATHINFO_EXTENSION));
 
                 continue;
             }
 
-            $image = $this->existingImage($tmp, $song->videoId);
-            if ($image === null) {
-                // Prefer YouTube Music's album art over the video thumbnail.
-                $url = $art->find($song);
-                if ($url !== null && $art->download($url, $tmp.'/'.$song->videoId.'.jpg')) {
-                    $image = $tmp.'/'.$song->videoId.'.jpg';
+            $result = $processor->process($song, function (string $stage) use ($prefix): void {
+                if ($stage === TrackProcessor::STAGE_DOWNLOADING) {
+                    $this->line("{$prefix} -> downloading");
                 }
-            }
-            if ($image === null) {
-                $ytdlp->thumbnail($song, $tmp);
-                $image = $this->existingImage($tmp, $song->videoId);
-            }
+            });
 
-            $tagged = $tmp.'/'.$song->videoId.'.tagged.'.pathinfo($src, PATHINFO_EXTENSION);
-            try {
-                $tagger->tag($src, $image, $song, $tagged, $lyricsSource->find($song), $genreSource->find($song), $metadataSource->find($song));
-            } catch (\RuntimeException $e) {
-                $failed->record($song->videoId, $e->getMessage());
-                $this->error('    '.$e->getMessage());
+            if (! $result->ok) {
+                $error = $result->error ?? 'unknown error';
+                $failed->record($song->videoId, $error);
+                $this->error('    failed: '.$error);
 
                 continue;
             }
-            unlink($src);
-            rename($tagged, $src);
-            if ($image !== null) {
-                unlink($image);
-            }
 
-            $final = $this->rename($src, $stem, $used);
             $failed->remove($song->videoId);
-            file_put_contents($processedPath, "{$song->videoId}\t{$final}\n", FILE_APPEND);
-            $this->line("{$prefix} -> {$final}");
+            file_put_contents($processedPath, "{$song->videoId}\t{$result->file}\n", FILE_APPEND);
+            $this->line("{$prefix} -> {$result->file}");
         }
 
         return self::SUCCESS;
@@ -208,44 +179,5 @@ class DownloadCommand extends Command
         }
 
         return null;
-    }
-
-    private function existingImage(string $out, string $videoId): ?string
-    {
-        foreach (['jpg', 'jpeg', 'png', 'webp'] as $extension) {
-            $path = $out.'/'.$videoId.'.'.$extension;
-            if (is_file($path)) {
-                return $path;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @param  array<string, true>  $used
-     */
-    private function rename(string $src, string $stem, array &$used): string
-    {
-        $directory = dirname($src);
-        $extension = pathinfo($src, PATHINFO_EXTENSION);
-        $final = "{$stem}.{$extension}";
-        $counter = 2;
-        while (is_file($directory.'/'.$final)) {
-            $final = "{$stem} {$counter}.{$extension}";
-            $counter++;
-        }
-        rename($src, $directory.'/'.$final);
-        $used[mb_strtolower($stem)] = true;
-
-        return $final;
-    }
-
-    private function lastError(Process $process): string
-    {
-        $output = trim($process->getErrorOutput() ?: $process->getOutput());
-        $lines = array_values(array_filter(preg_split('/\R/', $output) ?: []));
-
-        return implode(' | ', array_slice($lines, -2));
     }
 }
